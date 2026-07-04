@@ -2,3 +2,7 @@
 *.tgz
 docker-entrypoint.sh.bak*
 docker-compose.override.yml.bak*
+.env
+vault-mirror/
+*.bak
+*.bak-*

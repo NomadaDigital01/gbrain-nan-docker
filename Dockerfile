@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
     python3-venv \
     curl \
+    git \
     nginx \
     postgresql-17 \
     postgresql-17-pgvector \
@@ -15,8 +16,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install LiteLLM proxy globally
 RUN pip3 install --break-system-packages 'litellm[proxy]'
 
-# Install gbrain globally from GitHub
-RUN bun install -g github:garrytan/gbrain
+# Install gbrain from GitHub — clone + local bun install + symlink.
+# NOTE: `bun install -g github:garrytan/gbrain` hits a bun DependencyLoop bug on
+# current gbrain (>=0.42.x), so we clone + `bun install` locally + symlink the bin.
+# Pinned to a specific commit for reproducibility (bump this SHA to upgrade).
+RUN git clone https://github.com/garrytan/gbrain /opt/gbrain-app \
+    && cd /opt/gbrain-app \
+    && git checkout 6461790 \
+    && bun install \
+    && ln -sf /opt/gbrain-app/src/cli.ts /usr/local/bin/gbrain \
+    && chmod +x /usr/local/bin/gbrain
 
 # Copy LiteLLM config and anthropic shim
 COPY litellm/config.yaml /etc/gbrain/litellm/config.yaml

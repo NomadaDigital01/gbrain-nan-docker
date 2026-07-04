@@ -159,5 +159,9 @@ fi
 
 # ─── Execute the command ──────────────────────────────────────────────
 echo "[entrypoint] Starting: ${GBRAIN_CMD[*]}"
+# ─── Start job worker (minions queue) ───
+echo "[entrypoint] Starting gbrain jobs work (worker daemon) ..."
+gbrain jobs work &
+
 exec "${GBRAIN_CMD[@]}"
 

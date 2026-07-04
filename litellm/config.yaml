@@ -40,6 +40,12 @@ model_list:
       api_base: https://api.nan.builders/v1
       api_key: os.environ/NAN_API_KEY
 
+  - model_name: mimo
+    litellm_params:
+      model: openai/mimo-v2.5
+      api_base: https://api.nan.builders/v1
+      api_key: os.environ/NAN_API_KEY
+
 litellm_settings:
   drop_params: true
 
