@@ -20,9 +20,10 @@ RUN pip3 install --break-system-packages 'litellm[proxy]'
 # NOTE: `bun install -g github:garrytan/gbrain` hits a bun DependencyLoop bug on
 # current gbrain (>=0.42.x), so we clone + `bun install` locally + symlink the bin.
 # Pinned to a specific commit for reproducibility (bump this SHA to upgrade).
+# v0.42.58.0 - provider-agnostic gateway fixes (env clobber, base-URL /v1, embedding dims)
 RUN git clone https://github.com/garrytan/gbrain /opt/gbrain-app \
     && cd /opt/gbrain-app \
-    && git checkout 6461790 \
+    && git checkout a25209b \
     && bun install \
     && ln -sf /opt/gbrain-app/src/cli.ts /usr/local/bin/gbrain \
     && chmod +x /usr/local/bin/gbrain
