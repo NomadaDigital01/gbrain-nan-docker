@@ -20,8 +20,8 @@ RUN pip3 install --break-system-packages 'litellm[proxy]'
 # NOTE: `bun install -g github:garrytan/gbrain` hits a bun DependencyLoop bug on
 # current gbrain (>=0.42.x), so we clone + `bun install` locally + symlink the bin.
 # Pinned to a specific tag for reproducibility (bump el tag de abajo para actualizar).
-# v0.46.28.0 - megawave: 111 fixes en retrieval, sync, cycle, jobs, doctor (bump el tag para actualizar)
-RUN git clone --depth 1 --branch v0.46.28.0 https://github.com/garrytan/gbrain /opt/gbrain-app \
+# v0.48.2.0 - reranker: voyage:rerank-2.5 default + ZeroEntropy sunset readiness (no afecta nuestro recipe llama-server-reranker) (bump el tag para actualizar)
+RUN git clone --depth 1 --branch v0.48.2.0 https://github.com/garrytan/gbrain /opt/gbrain-app \
     && cd /opt/gbrain-app \
     && bun install \
     && ln -sf /opt/gbrain-app/src/cli.ts /usr/local/bin/gbrain \
