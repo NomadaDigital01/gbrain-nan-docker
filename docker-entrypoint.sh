@@ -42,10 +42,10 @@ fi
 # Docker's default /dev/shm (64MB), causing PostgreSQL to fail silently.
 echo "[entrypoint] Applying low-memory PostgreSQL profile ..."
 cat >> "$PGDATA/postgresql.conf" <<'PGCONF'
-shared_buffers = 16MB
+shared_buffers = 256MB
 dynamic_shared_memory_type = sysv
-max_connections = 25
-work_mem = 1MB
+max_connections = 80
+work_mem = 4MB
 PGCONF
 
 echo "[entrypoint] Starting PostgreSQL on :5432 ..."
