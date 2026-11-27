@@ -16,12 +16,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install LiteLLM proxy globally
 RUN pip3 install --break-system-packages 'litellm[proxy]'
 
+# LiteLLM's user_api_key_auth() needs a connected DB (Prisma) even for
+# master-key-only auth in this litellm version -- without it EVERY chat call
+# through subagent/extract_atoms/think tiers fails with "No connected db"
+# (broken since 2026-09-13, root-caused + fixed 2026-09-24). litellm[proxy]
+# does NOT bundle prisma; litellm[extra_proxy]'s pinned range (>=0.11.0,<1.0)
+# resolves to the newest match (0.15.0) via pip, which throws
+# "'Prisma' object has no attribute '_Prisma__engine'" against this litellm
+# version's usage -- pin 0.11.0 explicitly, verified working end-to-end.
+# libatomic1 is required by the Node binary the Prisma CLI downloads on first use.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip3 install --break-system-packages 'prisma==0.11.0' psycopg2-binary
+RUN DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/litellm" \
+    prisma generate --schema=/usr/local/lib/python3.13/dist-packages/litellm/proxy/schema.prisma
+
 # Install gbrain from GitHub — clone + local bun install + symlink.
 # NOTE: `bun install -g github:garrytan/gbrain` hits a bun DependencyLoop bug on
 # current gbrain (>=0.42.x), so we clone + `bun install` locally + symlink the bin.
 # Pinned to a specific tag for reproducibility (bump el tag de abajo para actualizar).
-# v0.48.2.0 - reranker: voyage:rerank-2.5 default + ZeroEntropy sunset readiness (no afecta nuestro recipe llama-server-reranker) (bump el tag para actualizar)
-RUN git clone --depth 1 --branch v0.48.2.0 https://github.com/garrytan/gbrain /opt/gbrain-app \
+# v0.60.778.0 - upgrade 2026-11-27 (claude-casa, pedido via Hermes con OK de Miguel) desde v0.60.759.0. (bump el tag para actualizar)
+RUN git clone --depth 1 --branch v0.60.778.0 https://github.com/garrytan/gbrain /opt/gbrain-app \
     && cd /opt/gbrain-app \
     && bun install \
     && ln -sf /opt/gbrain-app/src/cli.ts /usr/local/bin/gbrain \

@@ -2,20 +2,48 @@ model_list:
   - model_name: gemma4
     litellm_params:
       model: openai/gemma4
-      api_base: http://192.168.1.42:3000/v1
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
   - model_name: qwen3.6
     litellm_params:
       model: openai/qwen3.6
-      api_base: http://192.168.1.42:3000/v1
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
+  # 2026-09-21: movido de NaN a DeepInfra. MISMO modelo: NaN ya servia Qwen3-Embedding-8B
+  # (sin `dimensions` devuelve 4096 = nativo del 8B) y el cosine contra el 8B de DeepInfra
+  # a 1536 es 0.99996 => NO hubo que re-embeber.
+  # OJO: por el camino openai_like, litellm NO reenvia extra_body.dimensions y DeepInfra
+  # devuelve 4096 -> primer intento revertido solo. Va `dimensions` como param de primera
+  # clase Y en extra_body, y provider `openai/` en vez de `openai_like/`.
+  # 🔴 NO cambiar a Qwen3-Embedding-4B: cosine -0.026, espacio ORTOGONAL, rompe la
+  #    busqueda en silencio y el doctor sigue en [OK] porque el ancho coincide.
+  # 2026-10-20 (OK Miguel): embeddings vuelven a NaN como PRINCIPAL (DeepInfra tardaba 3-11 s por
+  # embedding + 429 sueltos -> gbrain caia a keyword-only por embed_timeout). Mismo modelo
+  # (Qwen3-Embedding-8B, cosine 0.99996 a 1536) => no hay que re-embeber. DeepInfra queda de
+  # respaldo (fallback en router_settings) si NaN no contesta en 60 s (lotes grandes) o da error.
   - model_name: qwen3-embedding
     litellm_params:
-      model: openai_like/qwen3-embedding
-      api_base: http://192.168.1.42:3000/v1
-      api_key: os.environ/GATEWAY_GBRAIN_KEY
+      model: openai/qwen3-embedding
+      api_base: https://api.nan.builders/v1
+      api_key: os.environ/NAN_API_KEY
+      timeout: 60
+      dimensions: 1536
+      encoding_format: float
+      extra_body:
+        dimensions: 1536
+        encoding_format: float
+    model_info:
+      mode: embedding
+
+  - model_name: qwen3-embedding-deepinfra
+    litellm_params:
+      model: openai/Qwen/Qwen3-Embedding-8B
+      api_base: https://api.deepinfra.com/v1/openai
+      api_key: os.environ/DEEPINFRA_API_KEY
+      dimensions: 1536
+      encoding_format: float
       extra_body:
         dimensions: 1536
         encoding_format: float
@@ -25,29 +53,39 @@ model_list:
   - model_name: claude-opus-4-7
     litellm_params:
       model: openai/deepseek-v4-flash
-      api_base: http://192.168.1.42:3000/v1
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
   - model_name: claude-sonnet-4-6
     litellm_params:
       model: openai/qwen3.6
-      api_base: http://192.168.1.42:3000/v1
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
   - model_name: claude-haiku-4-5-20251001
     litellm_params:
       model: openai/gemma4
-      api_base: http://192.168.1.42:3000/v1
+      api_base: https://llm.nerdistan.com.ar/v1
+      api_key: os.environ/GATEWAY_GBRAIN_KEY
+
+  - model_name: claude-haiku-5-5
+    litellm_params:
+      model: openai/gemma4
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
   - model_name: mimo
     litellm_params:
-      model: openai/mimo-v2.5
-      api_base: http://192.168.1.42:3000/v1
+      model: openai/mimo-v2.6-flash
+      api_base: https://llm.nerdistan.com.ar/v1
       api_key: os.environ/GATEWAY_GBRAIN_KEY
 
 litellm_settings:
   drop_params: true
+
+router_settings:
+  fallbacks:
+    - qwen3-embedding: [qwen3-embedding-deepinfra]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

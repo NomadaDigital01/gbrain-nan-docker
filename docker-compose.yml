@@ -6,6 +6,7 @@ services:
     environment:
       - NAN_API_KEY=${NAN_API_KEY}
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - LITELLM_API_KEY=${LITELLM_API_KEY}
       - PUBLIC_URL=${PUBLIC_URL:-}
     volumes:
       - gbrain-data:/data

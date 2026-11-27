@@ -103,10 +103,16 @@ export ANTHROPIC_BASE_URL=http://localhost:4001
 export ANTHROPIC_API_KEY="$LITELLM_MASTER_KEY"
 
 # ─── Start LiteLLM proxy ──────────────────────────────────────────────
-# Unset DATABASE_URL so LiteLLM doesn't try to connect Prisma.
-# Save it first so we can restore it for gbrain later.
+# LiteLLM's own auth layer (user_api_key_auth) needs a connected DB even
+# for master-key-only auth in this version -- "No connected db" blocked
+# EVERY chat call through subagent/extract_atoms/think tiers since
+# 2026-09-13 (root-caused 2026-09-24). Give it its OWN separate database
+# (not gbrain's) so Prisma's schema never touches gbrain's tables.
+# Save gbrain's own DATABASE_URL first so we can restore it below.
 SAVED_DATABASE_URL="$DATABASE_URL"
-unset DATABASE_URL
+su - postgres -c "psql -tc \"SELECT 1 FROM pg_database WHERE datname='litellm'\"" | grep -q 1 || \
+  su - postgres -c "createdb -O ${POSTGRES_USER} litellm"
+export DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/litellm"
 echo "[entrypoint] Starting LiteLLM on :4000 ..."
 litellm --config /etc/gbrain/litellm/config.yaml --port 4000 --telemetry False &
 LITELLM_PID=$!
@@ -160,8 +166,8 @@ fi
 # ─── Execute the command ──────────────────────────────────────────────
 echo "[entrypoint] Starting: ${GBRAIN_CMD[*]}"
 # ─── Start job worker (minions queue) ───
-echo "[entrypoint] Starting gbrain jobs work (worker daemon) ..."
-gbrain jobs work &
+echo "[entrypoint] Starting gbrain jobs supervisor (auto-restart worker) ..."
+gbrain jobs supervisor start --detach --pid-file /root/.gbrain/supervisor.pid > /var/log/gbrain-supervisor.log 2>&1
 
 exec "${GBRAIN_CMD[@]}"
 

@@ -2,7 +2,7 @@ services:
   gbrain:
     ports:
       - "80:80"
-    command: ["gbrain", "serve", "--http", "--enable-dcr", "--bind", "0.0.0.0", "--token-ttl", "31536000"]
+    command: ["gbrain", "serve", "--http", "--enable-dcr", "--bind", "0.0.0.0", "--token-ttl", "7776000"]
     environment:
       - NAN_API_KEY=${NAN_API_KEY}
       - OPENAI_API_KEY=${LITELLM_MASTER_KEY}
@@ -10,9 +10,13 @@ services:
       - LLAMA_SERVER_RERANKER_API_KEY=${GATEWAY_GBRAIN_KEY}
       - GATEWAY_GBRAIN_KEY=${GATEWAY_GBRAIN_KEY}
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - GBRAIN_ADMIN_BOOTSTRAP_TOKEN=${GBRAIN_ADMIN_BOOTSTRAP_TOKEN}
+      - DEEPINFRA_API_KEY=${DEEPINFRA_API_KEY}
       - PUBLIC_URL=${PUBLIC_URL:-}
       - GBRAIN_HTTP_CORS_ORIGIN=*
+      - GBRAIN_FTS_LANGUAGE=es_unaccent
     volumes:
       - gbrain-data:/data
       - /opt/gbrain/vault-mirror:/vault:ro
+      - /opt/gbrain/gbrain-state:/root/.gbrain
       - /opt/gbrain/litellm-config.yaml:/etc/gbrain/litellm/config.yaml:ro
